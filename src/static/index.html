@@ -3,152 +3,417 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Motor Claim Risk</title>
+<title>Who will file a claim? | Angie Soto</title>
+<meta name="description" content="A claim risk model you can try, built on 354K motor insurance policy-years by Angie Soto.">
 <style>
   :root {
-    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #5e6675; --border: #dde1e7;
-    --accent: #2f5d8a; --low: #2e7d4f; --avg: #9a6b00; --high: #b23b3b;
+    --bg: #fff; --panel: #f4f7fb; --text: #131c2b; --muted: #556074; --line: #d5dce7; --track: #e3e9f1;
+    --accent: #1c56a0; --soft: #e2ecf9; --blue: #2a78d6; --blue-quiet: #abc4e4; --red: #d03b3b; --red-text: #b02a2a; --car: #c3cedd;
+    color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #14171c; --card: #1d2128; --text: #e6e9ee; --muted: #9aa3b2; --border: #333a45;
-      --accent: #6ea0d6; --low: #5cc28a; --avg: #e0b24a; --high: #ef7a7a;
+      --bg: #10151d; --panel: #1a2029; --text: #e8edf5; --muted: #a2adbf; --line: #313b4b; --track: #293342;
+      --accent: #8dbbf2; --soft: #1e3350; --blue: #3987e5; --blue-quiet: #3d5675; --red: #e66767; --red-text: #f39a9a; --car: #455468;
+      color-scheme: dark;
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
-  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 20px; }
-  .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-  fieldset { border: 0; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-  legend { font-weight: 600; margin-bottom: 8px; color: var(--accent); }
-  label { display: flex; flex-direction: column; font-size: .85rem; color: var(--muted); gap: 3px; }
-  input, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; }
-  button { font: inherit; font-weight: 600; width: 100%; padding: 10px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: wait; }
-  .prob { font-size: 2.6rem; font-weight: 700; margin: 0; }
-  .level { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: .85rem; color: #fff; }
-  .low { background: var(--low); } .average { background: var(--avg); } .high { background: var(--high); }
-  ul { padding-left: 0; list-style: none; margin: 8px 0 0; }
-  li { padding: 8px 0; border-top: 1px solid var(--border); }
-  .up { color: var(--high); font-weight: 600; } .down { color: var(--low); font-weight: 600; }
-  .muted { color: var(--muted); font-size: .85rem; }
-  .err { color: var(--high); }
-  footer { margin-top: 24px; font-size: .85rem; color: var(--muted); }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); }
+  h3 { font-size: 1.05rem; line-height: 1.35; margin: 0; }
+  p { margin: 0; }
   a { color: var(--accent); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .muted { color: var(--muted); font-size: .92rem; }
+  .lead { color: var(--muted); font-size: 1.12rem; margin-top: 8px; max-width: 60ch; }
+  .flow > * + * { margin-top: 14px; }
+
+  nav { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 24px; min-height: 56px; }
+  nav b { margin-right: auto; white-space: nowrap; }
+  nav a { color: var(--text); text-decoration: none; font-size: .92rem; padding: 8px 0; white-space: nowrap; }
+  nav a:hover { color: var(--accent); text-decoration: underline; }
+
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  section:first-of-type { border: 0; padding-top: 44px; }
+  .cols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: start; margin-top: 28px; }
+  .cols > * { min-width: 0; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 22px; }
+
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 24px 0; }
+  .facts div { border-top: 1px solid var(--line); padding: 10px 0; }
+  dt { color: var(--muted); font-size: .85rem; } dd { margin: 0; font-weight: 600; }
+  .code-link { display: flex; align-items: center; gap: 14px; border: 1px solid var(--text); border-radius: 10px; padding: 12px 16px; color: var(--text); text-decoration: none; }
+  .code-link:hover { background: var(--soft); }
+  .code-link span:last-child { margin-left: auto; font-size: 1.3rem; }
+  .code-link small { display: block; color: var(--muted); }
+
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg button { font-size: .92rem; min-height: 42px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); text-align: left; }
+  .seg button:hover { border-color: var(--accent); }
+  .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+
+  .cars { display: grid; grid-template-columns: repeat(20, 1fr); gap: 7px 5px; margin: 18px 0 14px; }
+  .cars svg { width: 100%; display: block; fill: var(--car); transition: fill .2s; }
+  .cars svg.hit { fill: var(--red); }
+  .prob { font-size: 3.4rem; font-weight: 700; line-height: 1; margin-right: 12px; }
+  .headline { display: flex; align-items: center; flex-wrap: wrap; }
+  .headline p { flex: 1 1 200px; }
+
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+  label { display: grid; gap: 4px; font-size: .88rem; font-weight: 600; min-width: 0; align-content: start; }
+  .row { display: flex; justify-content: space-between; }
+  input, select { font: inherit; font-weight: 400; width: 100%; min-height: 42px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  input[type="range"] { padding: 0; min-height: 30px; border: 0; background: none; accent-color: var(--accent); }
+  details { grid-column: 1 / -1; } summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 32px; }
+  details .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+  .err { color: var(--red-text); font-weight: 600; }
+
+  .bars, .fall { display: grid; gap: 10px; margin-top: 16px; }
+  .bar { display: grid; grid-template-columns: minmax(96px, 176px) 1fr 54px; gap: 12px; align-items: center; font-size: .93rem; line-height: 1.3; }
+  .fall .bar { grid-template-columns: minmax(110px, 210px) 1fr 54px; }
+  .track { position: relative; height: 18px; background: var(--track); border-radius: 4px; }
+  .fill { position: absolute; inset: 0 auto 0 0; background: var(--blue); border-radius: 0 4px 4px 0; transition: width .25s, left .25s; }
+  .quiet .fill { background: var(--blue-quiet); } .up .fill { background: var(--red); border-radius: 4px; } .down .fill { border-radius: 4px; }
+  .end .fill, .start .fill { background: var(--text); }
+  .val { text-align: right; font-variant-numeric: tabular-nums; } .on, .end { font-weight: 700; }
+  .key { display: flex; gap: 18px; flex-wrap: wrap; } .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 28px; }
+  .steps > div { position: relative; }
+  .steps > div:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 64px; color: var(--muted); }
+  .stage { background: var(--panel); border-radius: 12px; height: 156px; padding: 14px; display: grid; align-content: center; margin-bottom: 12px; overflow: hidden; }
+  code, pre { font: .84rem/1.6 ui-monospace, Consolas, monospace; }
+  .stage code { white-space: pre; } .stage svg { width: 100%; height: 126px; }
+  .stage .big { font-size: 2.6rem; font-weight: 700; text-align: center; }
+
+  .deciles { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; height: 240px; align-items: end; border-bottom: 1px solid var(--muted); }
+  .deciles div { display: grid; grid-template-rows: auto 1fr; height: 100%; text-align: center; font-size: .82rem; align-content: end; }
+  .deciles div { display: flex; flex-direction: column; justify-content: flex-end; }
+  .deciles i { display: block; background: var(--blue-quiet); border-radius: 4px 4px 0 0; } .deciles .pick i { background: var(--red); } .deciles .pick { font-weight: 700; }
+
+  .schema { width: 100%; height: auto; } .schema rect { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; } .schema text { fill: var(--muted); font-size: 15px; text-anchor: middle; }
+  .schema .t { font-weight: 700; } .schema line { stroke: var(--line); stroke-width: 2; }
+  .schema .lit rect { fill: var(--soft); stroke: var(--accent); stroke-width: 2.5; } .schema .lit text { fill: var(--text); } .schema line.lit { stroke: var(--accent); stroke-width: 3.5; }
+  pre { background: var(--panel); border-radius: 10px; padding: 16px; overflow-x: auto; margin: 10px 0 0; }
+  figure { margin: 32px 0 0; } figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 10px; } figcaption { margin-top: 8px; }
+  .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; margin-top: 24px; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; }
+
+  @media (max-width: 860px) {
+    .cols { grid-template-columns: 1fr; gap: 32px; } .limits { grid-template-columns: 1fr; gap: 20px; }
+    .steps { grid-template-columns: 1fr 1fr; } .steps > div:nth-child(2)::after { content: ""; }
+    nav a.opt { display: none; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; } section { padding: 40px 0; } .panel { padding: 16px; }
+    .steps { grid-template-columns: 1fr; } .steps > div:not(:last-child)::after { content: ""; }
+    .bar, .fall .bar { grid-template-columns: 118px 1fr 48px; gap: 8px; } .cars { gap: 6px 3px; }
+    .deciles { gap: 3px; font-size: .72rem; } .deciles div { font-size: .7rem; } details .grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Motor insurance claim risk</h1>
-  <p class="sub">Probability that a policy has at least one claim over the next year, with the reasons behind the score.
-    XGBoost trained on 186k Spanish policy-years (2022–23), tested on 168k from 2024.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="car" viewBox="0 0 24 14"><path d="M5.5 1h9c.9 0 1.7.4 2.3 1.1L19.200 5l3 .7c.9.2 1.500 1 1.500 1.900V10c0 .6-.4 1-1 1h-1.300a2.700 2.700 0 0 1-5.300 0H8.400a2.700 2.700 0 0 1-5.300 0H1.500c-.6 0-1-.4-1-1V7c0-1 .6-1.800 1.500-2l1-.3 1-2.600C4.300 1.400 4.900 1 5.500 1z"/></symbol></svg>
 
-  <div class="grid">
-    <form id="f" class="card">
-      <fieldset>
-        <legend>Driver</legend>
-        <label>Driver age<input name="driver_age" type="number" min="18" max="90" value="40" required></label>
-        <label>Age when licensed<input name="licence_age" type="number" min="16" max="75" value="19" required></label>
-        <label>Claim last year
-          <select name="prev_year_claim">
-            <option value="no_history">No history (new customer)</option>
-            <option value="no">No</option>
-            <option value="yes">Yes</option>
-          </select></label>
-        <label>Bonus score
-          <select name="bonus_score"><option value="G">Good</option><option value="N">Neutral</option><option value="B">Bad</option></select></label>
-      </fieldset>
-      <fieldset>
-        <legend>Policy</legend>
-        <label>Coverage
-          <select name="policy_type">
-            <option value="TP">Third-party only</option>
-            <option value="TPG">Third-party + glass</option>
-            <option value="CC" selected>Third-party + extras</option>
-            <option value="COMP_E">Comprehensive with excess</option>
-            <option value="COMP_N">Comprehensive, no excess</option>
-          </select></label>
-        <label>Payment
-          <select name="payment_frequency"><option value="A">Annual</option><option value="S">Semiannual</option><option value="Q">Quarterly</option></select></label>
-        <label>Customer type
-          <select name="business_type"><option value="NB">New business</option><option value="P">Existing portfolio</option></select></label>
-      </fieldset>
-      <fieldset>
-        <legend>Vehicle &amp; area</legend>
-        <label>Brand
-          <select name="vehicle_brand">
-            <option>AUDI</option><option>BMW</option><option>CITROEN</option><option>FIAT</option><option>FORD</option>
-            <option>HYUNDAI</option><option>KIA</option><option>MERCEDES</option><option>NISSAN</option><option>OPEL</option>
-            <option>PEUGEOT</option><option>RENAULT</option><option>SEAT</option><option>TOYOTA</option>
-            <option selected>VOLKSWAGEN</option><option value="OTHER">Other</option>
-          </select></label>
-        <label>Fuel
-          <select name="fuel_type"><option value="D">Diesel</option><option value="G">Gasoline</option><option value="">Unknown</option></select></label>
-        <label>Vehicle value (€)<input name="vehicle_value" type="number" min="1" max="400000" step="any" value="25000"></label>
-        <label>Seats<input name="seats" type="number" min="2" max="9" value="5" required></label>
-        <label>Weight-to-power (kg/hp)<input name="power_to_weight_ratio" type="number" min="0" max="65" step="0.1" value="12" required></label>
-        <label>Area
-          <select name="municipality_type"><option value="I">Inland</option><option value="C">Coastal</option><option value="IS">Islands</option></select></label>
-        <label>Driving environment
-          <select name="circulation_area"><option value="U">Urban</option><option value="R">Rural</option></select></label>
-      </fieldset>
-      <button id="go" type="submit">Estimate risk</button>
-    </form>
+<nav aria-label="Page"><div class="wrap"><b>Angie Soto</b>
+  <a class="opt" href="#how">How it works</a><a class="opt" href="#test">Does it work?</a><a class="opt" href="#found">What I found</a>
+  <a href="https://github.com/angie-n-soto">GitHub</a><a href="https://www.linkedin.com/in/angie-n-soto">LinkedIn</a></div></nav>
 
-    <section class="card" id="out" aria-live="polite">
-      <p class="muted">Fill in the form and press <b>Estimate risk</b>.</p>
-    </section>
-  </div>
+<main class="wrap">
+  <section id="try">
+    <h1>Who will file a claim?</h1>
+    <p class="lead">A claim risk model you can try, built on real car insurance policies.</p>
+    <div class="cols">
+      <div>
+        <div class="flow">
+          <p>Car insurers have to estimate which customers will file a claim before anything happens. I used three years of policies from a Spanish insurer to see how well that can be done, and what the data says about who stays and who leaves.</p>
+          <p>I've worked on the other side of this. At a law firm, I closed about 30 property damage claims a month. This project looks at the same problem from the insurer's side, before the accident.</p>
+        </div>
+        <dl class="facts">
+          <div><dt>Data</dt><dd>354,140 policy-years, 2022 to 2024</dd></div>
+          <div><dt>Model</dt><dd>XGBoost, 500 small trees</dd></div>
+          <div><dt>Tested on</dt><dd>168,085 policies it had never seen</dd></div>
+          <div><dt>Built with</dt><dd>Python, Snowflake, Power BI</dd></div>
+        </dl>
+        <a class="code-link" href="https://github.com/angie-n-soto/motor-insurance-claim-risk"><code aria-hidden="true">&lt;/&gt;</code>
+          <span><b>View the code on GitHub</b><small>motor-insurance-claim-risk</small></span><span aria-hidden="true">→</span></a>
+      </div>
 
-  <footer>
-    <a href="/docs">API docs</a> ·
-    <a href="https://github.com/angie-n-soto/motor-insurance-claim-risk">Source &amp; methodology</a> ·
-    Data: Mendeley "Dataset of motor insurance portfolio". Portfolio project, not a pricing tool.
-  </footer>
+      <div class="panel">
+        <div class="seg" id="examples" aria-label="Example customers"></div>
+        <div class="cars" id="cars" aria-hidden="true"></div>
+        <div id="result" class="headline" aria-live="polite"><p class="muted">Loading the model…</p></div>
+        <form id="f" novalidate>
+          <label><span class="row"><span>Driver age</span><output id="age-out"></output></span><input name="driver_age" type="range" min="23" max="90"></label>
+          <label><span>Claim last year</span><select name="prev_year_claim"><option value="no_history">No history (new customer)</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+          <label><span>Coverage</span><select name="policy_type"><option value="TP">Third-party only</option><option value="TPG">Third-party + glass</option><option value="CC">Third-party + extras</option><option value="COMP_E">Comprehensive, with excess</option><option value="COMP_N">Comprehensive, no excess</option></select></label>
+          <label><span>Payment</span><select name="payment_frequency"><option value="A">Annual</option><option value="S">Semiannual</option><option value="Q">Quarterly</option></select></label>
+          <details><summary>More details</summary><div class="grid">
+            <label><span>Vehicle value (€)</span><input name="vehicle_value" type="number" min="1" max="400000" step="any" required></label>
+            <label><span>Brand</span><select name="vehicle_brand"><option value="AUDI">Audi</option><option value="BMW">BMW</option><option value="CITROEN">Citroën</option><option value="FIAT">Fiat</option><option value="FORD">Ford</option><option value="HYUNDAI">Hyundai</option><option value="KIA">Kia</option><option value="MERCEDES">Mercedes</option><option value="NISSAN">Nissan</option><option value="OPEL">Opel</option><option value="PEUGEOT">Peugeot</option><option value="RENAULT">Renault</option><option value="SEAT">Seat</option><option value="TOYOTA">Toyota</option><option value="VOLKSWAGEN">Volkswagen</option><option value="OTHER">Other</option></select></label>
+            <label><span>Age when licensed</span><input name="licence_age" type="number" min="16" max="75" required></label>
+            <label><span>Bonus score</span><select name="bonus_score"><option value="G">Good</option><option value="N">Neutral</option><option value="B">Bad</option></select></label>
+            <label><span>Fuel</span><select name="fuel_type"><option value="D">Diesel</option><option value="G">Gasoline</option><option value="">Unknown</option></select></label>
+            <label><span>Seats</span><input name="seats" type="number" min="2" max="9" required></label>
+            <label><span>Weight-to-power (kg/hp)</span><input name="power_to_weight_ratio" type="number" min="0" max="65" step="any" required></label>
+            <label><span>Customer type</span><select name="business_type"><option value="NB">New business</option><option value="P">Existing portfolio</option></select></label>
+            <label><span>Area</span><select name="municipality_type"><option value="I">Inland</option><option value="C">Coastal</option><option value="IS">Islands</option></select></label>
+            <label><span>Driving environment</span><select name="circulation_area"><option value="U">Urban</option><option value="R">Rural</option></select></label>
+          </div></details>
+        </form>
+      </div>
+    </div>
+
+    <div class="cols" id="why">
+      <div><h3>Why this score?</h3>
+        <p class="muted">Start from the average policy, then add this customer's details one at a time.</p>
+        <div class="fall" id="fall"></div>
+        <p class="muted key" style="margin-top:14px"><span><i style="background:var(--red)"></i>Raises risk</span><span><i style="background:var(--blue)"></i>Lowers risk</span></p></div>
+      <div><h3>What if one thing were different?</h3>
+        <p class="muted">Same customer, with only this changed. The current choice is in bold.</p>
+        <div class="seg" id="seg" style="margin-top:12px"><button type="button" data-vary="policy_type" aria-pressed="true">Coverage</button><button type="button" data-vary="prev_year_claim" aria-pressed="false">Claim last year</button><button type="button" data-vary="payment_frequency" aria-pressed="false">Payment</button></div>
+        <div class="bars" id="whatif"></div><p class="muted" id="whatif-note" style="margin-top:14px"></p></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="lead">What happens to the customer you picked above.</p>
+    <div class="steps">
+      <div><div class="stage"><code id="s1"></code></div><h3>1. Read the policy</h3><p class="muted">The details an insurer already knows on day one.</p></div>
+      <div><div class="stage"><code id="s2"></code></div><h3>2. Clean it up</h3><p class="muted">Years licensed is worked out from the two ages, and text becomes numbers.</p></div>
+      <div><div class="stage"><svg viewBox="0 0 200 126" id="trees" aria-hidden="true"></svg></div><h3>3. Ask 500 small trees</h3><p class="muted">Each one asks up to 5 yes or no questions and nudges the score up or down.</p></div>
+      <div><div class="stage"><span class="big" id="s4"></span></div><h3>4. Add up the nudges</h3><p class="muted">The total becomes a chance between 0 and 100%.</p></div>
+    </div>
+  </section>
+
+  <section id="test">
+    <h2>Does it work?</h2>
+    <p class="lead">I trained it on 2022 and 2023, then checked it against what really happened in 2024.</p>
+    <div class="cols">
+      <div class="flow">
+        <p>The chart lines up every 2024 policy from safest to riskiest, in ten equal groups. If the model were guessing, all the bars would be the same height.</p>
+        <label for="flag"><span class="row"><span>Review the riskiest</span><output id="flag-out"></output></span></label>
+        <input id="flag" type="range" min="10" max="100" step="10" value="20">
+        <p id="flag-text" aria-live="polite" style="font-size:1.12rem"></p>
+        <p class="muted">It ranks risk slightly better than the insurer's own premium does (PR-AUC 0.281 vs 0.264).</p>
+      </div>
+      <div><p class="muted" style="margin-bottom:10px">Share of policies that really had a claim in 2024</p>
+        <div class="deciles" id="deciles"></div><p class="muted row" style="margin-top:6px"><span>Safest 10%</span><span>Riskiest 10%</span></p></div>
+    </div>
+  </section>
+
+  <section id="found">
+    <h2>What I found in the data</h2>
+    <p class="lead">I loaded everything into Snowflake and built one table of facts with four around it. Pick a question to see which tables answer it.</p>
+    <div class="seg" id="questions" style="margin-top:22px"></div>
+    <div class="cols" style="margin-top:22px">
+      <svg class="schema" id="schema" viewBox="0 0 460 300" role="img" aria-label="Star schema: a fact table joined to policy, driver, vehicle and year tables"></svg>
+      <div><h3 id="q-title"></h3><p class="muted" id="q-unit"></p><div class="bars" id="q-bars"></div><p class="muted" id="q-note" style="margin-top:14px"></p></div>
+    </div>
+    <details style="margin-top:20px"><summary>Read the SQL</summary><pre id="q-sql" tabindex="0"></pre></details>
+    <figure><img src="/screenshots/retention_scorecard.PNG" alt="Power BI scorecard showing leave rate by payment frequency, driver age and policy type" loading="lazy">
+      <figcaption class="muted">The same data as a one-page Power BI scorecard, connected to Snowflake.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>What this model can't tell you</h2>
+    <div class="limits">
+      <div><h3>Why someone claims or leaves</h3><p class="muted">These are patterns, not causes. Changing how someone pays would not make them a safer driver.</p></div>
+      <div><h3>How big the claim will be</h3><p class="muted">The model predicts whether there will be a claim, not what it will cost. Wider coverage also gives more ways to claim.</p></div>
+      <div><h3>How old the car is</h3><p class="muted">The column called vehicle age actually held years licensed, so I renamed it. The real vehicle age isn't in the data.</p></div>
+      <div><h3>Much about drivers under 23</h3><p class="muted">Only 216 of the 186,006 policies it learned from belong to them. The scores jump around at those ages, so the slider starts at 23.</p></div>
+    </div>
+  </section>
 </main>
 
-<script>
-const NUMERIC = ["driver_age", "licence_age", "vehicle_value", "seats", "power_to_weight_ratio"];
-const pct = x => (x * 100).toFixed(1) + "%";
-const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+<footer class="wrap muted"><p>Built by Angie Soto · <a href="https://github.com/angie-n-soto/motor-insurance-claim-risk">Code and method</a> · <a href="/docs">API</a></p>
+  <p>A portfolio project, not a pricing tool. Data: <a href="https://data.mendeley.com/datasets/sw4jmdb2sm/1">Dataset of motor insurance portfolio</a>, Mendeley Data (CC BY 4.0).</p></footer>
 
-document.getElementById("f").addEventListener("submit", async e => {
-  e.preventDefault();
-  const out = document.getElementById("out"), btn = document.getElementById("go");
+<script>
+const $ = id => document.getElementById(id);
+const form = $("f"), fields = form.elements;
+const NUMERIC = ["driver_age", "licence_age", "vehicle_value", "seats", "power_to_weight_ratio"];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const press = (id, test) => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", test(b)));
+const bar = (label, value, left, width, cls = "") => `<div class="bar ${cls}"><span>${label}</span><span class="track"><span class="fill" style="left:${left}%;width:${width}%"></span></span><span class="val">${value.toFixed(1)}%</span></div>`;
+// rows: [label, percent, highlighted?]. Leave the third value out when no row is special.
+const bars = (rows, max) => rows.map(([l, v, on]) => bar(esc(l), v, 0, v / max * 100, on === undefined ? "" : on ? "on" : "quiet")).join("");
+
+/* ---------- Try it ---------- */
+// The age slider starts at 23 because the training data has only 216 policies for younger drivers.
+const BASE = {licence_age: 19, bonus_score: "G", fuel_type: "D", seats: 5, power_to_weight_ratio: 12, municipality_type: "I",
+              circulation_area: "U", business_type: "NB", vehicle_brand: "SEAT", payment_frequency: "A"};
+const EXAMPLES = [
+  ["Full cover, claimed last year", {driver_age: 41, prev_year_claim: "yes", policy_type: "COMP_N", vehicle_value: 32000, vehicle_brand: "BMW", business_type: "P"}],
+  ["New driver, 23", {driver_age: 23, licence_age: 20, prev_year_claim: "no_history", policy_type: "TPG", payment_frequency: "Q", vehicle_value: 12000}],
+  ["Experienced driver, 52", {driver_age: 52, prev_year_claim: "no_history", policy_type: "TP", vehicle_value: 14000}],
+];
+const NOTES = {
+  policy_type: "Wider coverage gives more ways to claim, so this is about the policy as much as the driver.",
+  prev_year_claim: "Among customers with a history, a past claim raises the risk. New customers are a group of their own.",
+  payment_frequency: "This is a pattern in the data, not a cause.",
+};
+let vary = "policy_type", timer, latest = 0;
+$("examples").innerHTML = EXAMPLES.map(([name], i) => `<button type="button" data-i="${i}" aria-pressed="false">${name}</button>`).join("");
+$("cars").innerHTML = '<svg viewBox="0 0 24 14"><use href="#car"/></svg>'.repeat(100);
+
+function pick(i) {
+  for (const [k, v] of Object.entries({...BASE, ...EXAMPLES[i][1]})) fields[k].value = v;
+  press("examples", b => +b.dataset.i === i); update();
+}
+async function post(path, body) {
+  const res = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+function inputProblem() {
+  const bad = [...fields].find(el => el.name && !el.checkValidity()), n = x => (+x).toLocaleString("en-US");
+  if (bad) return `${bad.closest("label").querySelector("span").textContent}: enter a number from ${n(bad.min)} to ${n(bad.max)}.`;
+  if (+fields.licence_age.value > +fields.driver_age.value) return "The age when licensed is higher than the driver's age. Change one of them to continue.";
+}
+function showError(message) {
+  $("result").innerHTML = `<p class="err">${esc(message)}</p>`;
+  $("cars").querySelectorAll("svg").forEach(c => c.classList.remove("hit"));
+  $("fall").innerHTML = $("whatif").innerHTML = $("whatif-note").textContent = $("s1").textContent = $("s2").textContent = $("s4").textContent = "";
+}
+async function update() {
+  $("age-out").textContent = fields.driver_age.value;
+  const run = ++latest, problem = inputProblem();  // only the newest request may draw
+  if (problem) return showError(problem);
   const body = {};
-  for (const [k, v] of new FormData(e.target)) {
-    body[k] = v === "" ? null : NUMERIC.includes(k) ? Number(v) : v;
-  }
-  btn.disabled = true;
+  for (const [k, v] of new FormData(form)) body[k] = v === "" ? null : NUMERIC.includes(k) ? +v : v;
   try {
-    const res = await fetch("/predict", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-    const data = await res.json();
-    if (!res.ok) {
-      const msg = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join("; ") : data.detail;
-      out.innerHTML = `<p class="err">${esc(msg)}</p>`;
-      return;
-    }
-    const reasons = data.top_reasons.map(r =>
-      `<li><b>${esc(r.feature)}:</b> ${esc(r.value)} <span class="${r.effect === "raises risk" ? "up" : "down"}">${r.effect === "raises risk" ? "▲" : "▼"} ${esc(r.effect)}</span></li>`
-    ).join("");
-    out.innerHTML = `
-      <p class="muted">Probability of a claim in the next year</p>
-      <p class="prob">${pct(data.claim_probability)}</p>
-      <p><span class="level ${data.risk_level}">${data.risk_level} risk</span>
-         &nbsp;${data.relative_risk}× the average full-year policy (${pct(data.average_probability)})</p>
-      <p style="margin-bottom:0"><b>Top reasons</b></p>
-      <ul>${reasons}</ul>
-      <p class="muted">Reasons come from SHAP values: how much each input moved this score compared with an average policy.</p>`;
-  } catch (err) {
-    out.innerHTML = `<p class="err">Could not reach the model. Please try again.</p>`;
-  } finally {
-    btn.disabled = false;
-  }
+    const [p, c] = await Promise.all([post("/predict", body), post("/compare?vary=" + vary, body)]);
+    if (run === latest) draw(p, c, body);
+  } catch { if (run === latest) showError("The model didn't answer. Wait a few seconds, then change any field to try again."); }
+}
+function draw(p, c, body) {
+  const chance = p.claim_probability * 100, count = Math.round(chance), rank = p.riskier_than_pct;
+  $("cars").querySelectorAll("svg").forEach((car, i) => car.classList.toggle("hit", i < count));
+  $("result").innerHTML = `<span class="prob">${chance.toFixed(1)}%</span><p>Out of 100 customers like this, about <b>${count}</b> would file a claim over a full year. ${
+    rank >= 50 ? `That's riskier than <b>${rank}%</b>` : `That's safer than <b>${100 - rank}%</b>`} of 2024 customers.</p>`;
+
+  let at = p.average_probability * 100;
+  const max = Math.max(50, ...p.steps.map(s => s.probability_after * 100));
+  $("fall").innerHTML = bar("Average policy", at, 0, at / max * 100, "start") + p.steps.map(s => {
+    const to = s.probability_after * 100, from = at; at = to;
+    const label = s.value ? `${esc(s.feature)}: <b>${esc(s.value)}</b>` : esc(s.feature);
+    return bar(label, to, Math.min(from, to) / max * 100, Math.max(.6, Math.abs(to - from) / max * 100), to >= from ? "up" : "down");
+  }).join("") + bar("This customer", chance, 0, chance / max * 100, "end");
+
+  const rows = c.scenarios.map(s => [cap(s.label), s.claim_probability * 100, s.code === c.current]);
+  $("whatif").innerHTML = bars(rows, Math.max(50, ...rows.map(r => r[1])));
+  $("whatif-note").textContent = NOTES[c.vary];
+
+  $("s1").textContent = `driver_age    ${body.driver_age}\nlicence_age   ${body.licence_age}\npolicy_type   ${body.policy_type}\npayment       ${body.payment_frequency}\nclaimed       ${body.prev_year_claim}`;
+  $("s2").textContent = `years_licensed\n  ${body.driver_age} - ${body.licence_age} = ${body.driver_age - body.licence_age}\npolicy_type_${body.policy_type}\n  = 1`;
+  $("s4").textContent = chance.toFixed(1) + "%";
+}
+form.addEventListener("submit", e => e.preventDefault());
+form.addEventListener("input", e => {
+  // Nobody can be licensed older than they are, so the licence age follows the slider down.
+  if (e.target === fields.driver_age) fields.licence_age.value = Math.min(fields.licence_age.value, fields.driver_age.value);
+  $("age-out").textContent = fields.driver_age.value;
+  press("examples", () => false); clearTimeout(timer); timer = setTimeout(update, 200);
 });
+$("examples").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); });
+$("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { vary = b.dataset.vary; press("seg", x => x === b); update(); } });
+
+/* ---------- How it works: a few small trees ---------- */
+$("trees").innerHTML = [35, 100, 165].map((x, t) => {
+  const on = [[0, 1], [1, 0], [1, 1]][t], y = [16, 58, 100], a = x + (on[0] ? 15 : -15), b = a + (on[1] ? 8 : -8);
+  const edge = (x1, y1, x2, y2, lit) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lit ? "var(--accent)" : "var(--car)"}" stroke-width="${lit ? 2.5 : 1.5}"/>`;
+  const dot = (cx, cy, lit) => `<circle cx="${cx}" cy="${cy}" r="5.500" fill="${lit ? "var(--accent)" : "var(--car)"}"/>`;
+  let lines = "", dots = dot(x, y[0], true);
+  for (const m of [x - 15, x + 15]) { lines += edge(x, y[0], m, y[1], m === a); dots += dot(m, y[1], m === a);
+    for (const l of [m - 8, m + 8]) { lines += edge(m, y[1], l, y[2], m === a && l === b); dots += dot(l, y[2], m === a && l === b); } }
+  return lines + dots;
+}).join("");
+
+/* ---------- Does it work? 2024 results, safest group first (src/train.py) ---------- */
+const DECILES = [2.43, 6.22, 9.59, 11.89, 13.17, 14.39, 16.66, 19.92, 23.26, 33.86];
+const total = DECILES.reduce((a, b) => a + b);
+$("deciles").innerHTML = DECILES.map(v => `<div><span>${v.toFixed(0)}%</span><i style="height:${v / 36 * 200}px"></i></div>`).join("");
+function flag() {
+  const pct = +$("flag").value, n = pct / 10;
+  const caught = Math.round(DECILES.slice(-n).reduce((a, b) => a + b) / total * 100);
+  [...$("deciles").children].forEach((d, i) => d.classList.toggle("pick", i >= 10 - n));
+  $("flag-out").textContent = pct + "%";
+  $("flag-text").innerHTML = pct === 100 ? "Reviewing every policy finds every claim, but that's no help to anyone."
+    : `You would find <b>${caught}%</b> of the policies that had a claim. Picking at random would find ${pct}%.`;
+}
+$("flag").addEventListener("input", flag); flag();
+
+/* ---------- What I found: results of the queries in snowflake/ (04, 06 and 07) ---------- */
+const QUESTIONS = [
+  {ask: "Who leaves?", title: "Quarterly payers leave 3x as often as annual payers", unit: "Share who left the next year", max: 30, tables: ["policy"],
+   rows: [["Quarterly", 25.1], ["Semiannual", 12.5], ["Annual", 7.8]], note: "Covers 2022 and 2023, because the data stops before 2025.",
+   sql: `SELECT p.payment_frequency_label,
+       COUNT(f.left_next_year)               AS customers,
+       ROUND(AVG(f.left_next_year) * 100, 1) AS leave_rate_pct
+FROM FCT_POLICY_YEAR AS f
+JOIN DIM_POLICY AS p ON p.policy_key = f.policy_key
+WHERE f.year < 2024
+GROUP BY p.payment_frequency_label
+ORDER BY leave_rate_pct DESC;`},
+  {ask: "Does age matter?", title: "Younger drivers are the most likely to leave", unit: "Share who left the next year, by driver age", max: 30, tables: [],
+   rows: [["18 to 24", 25.4], ["25 to 34", 13.7], ["35 to 44", 9.6], ["45 to 54", 9.2], ["55 to 64", 7.9], ["65 and over", 6.7]], note: "The 18 to 24 group is small (783 customers).",
+   sql: `SELECT DRIVER_AGE_BAND, ROUND(AVG(LEFT_NEXT_YEAR)*100, 1) AS LEAVE_RATE_PCT,
+    COUNT(LEFT_NEXT_YEAR) AS CUSTOMERS
+FROM FCT_POLICY_YEAR
+GROUP BY DRIVER_AGE_BAND
+ORDER BY LEAVE_RATE_PCT DESC;`},
+  {ask: "Who claims again?", title: "Customers who claimed before claim again", unit: "2024 claim rate, by number of claim years in 2022 and 2023", max: 40, tables: [],
+   rows: [["None", 16.2], ["One year", 24.5], ["Both years", 33.6]], note: "Customers insured in all three years.",
+   sql: `WITH history AS (
+    SELECT driver_key,
+           MAX(CASE WHEN year = 2022 THEN has_claim END) AS claim_2022,
+           MAX(CASE WHEN year = 2023 THEN has_claim END) AS claim_2023,
+           MAX(CASE WHEN year = 2024 THEN has_claim END) AS claim_2024
+    FROM FCT_POLICY_YEAR
+    GROUP BY driver_key
+)
+SELECT claim_2022 + claim_2023         AS earlier_claim_years,
+       COUNT(*)                        AS customers,
+       ROUND(AVG(claim_2024) * 100, 1) AS claim_rate_2024_pct
+FROM history
+WHERE claim_2022 IS NOT NULL AND claim_2023 IS NOT NULL AND claim_2024 IS NOT NULL
+GROUP BY earlier_claim_years
+ORDER BY earlier_claim_years;`},
+  {ask: "Which policies pay off?", title: "The customers most likely to stay also cost the most", unit: "Claim cost as a share of premium", max: 100, tables: ["policy"],
+   rows: [["Comprehensive, no excess", 93.9], ["Comprehensive, with excess", 73.8], ["Third-party + glass", 69.2], ["Third-party + extras", 63.4], ["Third-party only", 54.3]],
+   note: "Comprehensive with no excess also has the lowest leave rate (5.0%).",
+   sql: `SELECT p.policy_type_label,
+       COUNT(*)                                                     AS policies,
+       ROUND(SUM(f.total_incurred) / SUM(f.total_premium) * 100, 1) AS loss_ratio_pct
+FROM FCT_POLICY_YEAR AS f
+JOIN DIM_POLICY AS p ON p.policy_key = f.policy_key
+GROUP BY p.policy_type_label
+ORDER BY loss_ratio_pct DESC;`},
+];
+const DIMS = {policy: [80, 45, "Policy", "type, payment"], driver: [380, 45, "Driver", "first, last year"], vehicle: [80, 255, "Vehicle", "brand, fuel, value"], year: [380, 255, "Year", "2022 to 2024"]};
+$("questions").innerHTML = QUESTIONS.map((q, i) => `<button type="button" data-i="${i}">${q.ask}</button>`).join("");
+function ask(i) {
+  const q = QUESTIONS[i], box = (x, y, w, h, t, s, lit) => `<g class="${lit ? "lit" : ""}"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="8"/><text class="t" x="${x}" y="${y - 3}">${t}</text><text x="${x}" y="${y + 17}">${s}</text></g>`;
+  const entries = Object.entries(DIMS);
+  $("schema").innerHTML = entries.map(([k, [x, y]]) => `<line x1="230" y1="150" x2="${x}" y2="${y}" class="${q.tables.includes(k) ? "lit" : ""}"/>`).join("")
+    + entries.map(([k, [x, y, t, s]]) => box(x, y, 150, 66, t, s, q.tables.includes(k))).join("") + box(230, 150, 186, 74, "Policy-year facts", "claims, premium, left", true);
+  press("questions", b => +b.dataset.i === i);
+  $("q-title").textContent = q.title; $("q-unit").textContent = q.unit; $("q-note").textContent = q.note; $("q-sql").textContent = q.sql;
+  $("q-bars").innerHTML = bars(q.rows, q.max);
+}
+$("questions").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ask(+b.dataset.i); });
+ask(0); pick(0);
 </script>
 </body>
 </html>

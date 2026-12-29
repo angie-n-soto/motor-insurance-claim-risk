@@ -4,9 +4,8 @@ Run from the repo root:
     python tests/fixtures/make_fixture.py
 
 Every value in the output is made up with a fixed random seed. It is NOT a
-sample of the Mendeley portfolio (that file is not committed, its license is
-still TBD). It exists so the tests, the SQL queries, dbt and the Power BI
-export can run in CI without the real data.
+sample of the Mendeley portfolio (that file is not committed). It exists so
+the tests can run in CI without the real data.
 
 It copies the RAW layout of data/raw/motor_portfolio.csv as far as the code
 in this repo tells us: semicolon-delimited, one row per insured per year,
@@ -19,12 +18,11 @@ Columns are in two groups:
 - GUESSED: the real file has 47 columns, including 20 *_claims / *_incurred
   columns and several *_premium breakdowns whose names the code never
   spells out. A few plausible ones are included so the leakage tests have
-  something to catch. Nothing in sql/, dbt/ or dashboards/ reads them.
+  something to catch.
 
 Deliberately bad rows (counts in BAD_ROWS) mirror the problems found in the
 EDA: zero exposure, licence ages under 16, missing fuel_type / vehicle_value /
-age columns, plus one duplicated (insured_id, year) row that the
-data-quality query must catch.
+age columns, plus one duplicated (insured_id, year) row.
 """
 
 from pathlib import Path

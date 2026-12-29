@@ -1,5 +1,4 @@
 -- 03 STAR SCHEMA: one fact table and four dimensions.
--- Same rules as the dbt models in dbt/models, written for Snowflake.
 
 USE ROLE ACCOUNTADMIN;
 USE WAREHOUSE CLAIMS_WH;

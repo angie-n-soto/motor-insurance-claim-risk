@@ -1,9 +1,12 @@
-# dbt star schema (DuckDB)
+# dbt models: the star schema, tested
 
 A [dbt](https://docs.getdbt.com/) project that models the raw motor portfolio into a star schema
 in DuckDB: one fact table at the policy-year grain and four dimensions, with data tests.
 It reads the semicolon-delimited CSV directly (no separate load step) through
 [dbt-duckdb](https://github.com/duckdb/dbt-duckdb).
+
+This is the version I use for automated testing: it runs locally and on GitHub with no cloud account.
+The version behind the Power BI scorecard is in [snowflake/](../snowflake/README.md).
 
 ## Star schema
 
@@ -69,7 +72,7 @@ erDiagram
 
 | Model | Grain | Notes |
 |---|---|---|
-| `stg_policies` (view) | insured × year | Typed and renamed (`vehicle_age` → `years_licensed`, `age_driving_licence` → `licence_age`); licence age < 16 → null; missing fuel type → `missing`; exact duplicate (insured, year) rows removed (none expected in the real file; sql query 09 counts them). |
+| `stg_policies` (view) | insured × year | Typed and renamed (`vehicle_age` → `years_licensed`, `age_driving_licence` → `licence_age`); licence age < 16 → null; missing fuel type → `missing`; exact duplicate (insured, year) rows removed (the real file has none). |
 | `fct_policy_year` | insured × year, exposure > 0 | Same population as `src/clean.py`. `prev_year_claim` uses only the immediately preceding year, like the model feature. |
 | `dim_driver` | insured | Stable attributes; age and years licensed change yearly, so they stay on the fact. |
 | `dim_policy` | policy-terms combination | Small "junk" dimension of policy codes and rating territory, with readable labels. |

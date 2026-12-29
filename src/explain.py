@@ -90,6 +90,33 @@ def top_reasons(row: dict, n: int = 3, exclude: tuple[str, ...] = ("total_exposu
     ]
 
 
+def probability_steps(row: dict, start: float, n: int = 5) -> list[dict]:
+    """Walk from the average policy (start) to this one, one feature at a time.
+
+    Returns the n biggest moves, plus one last move for everything else. Each step gives the probability after it, so the
+    last step equals the model's own prediction.
+    """
+    X = pd.DataFrame([row])[load_model()["features"]]
+    per_feature, base_value = shap_by_feature(X)
+    contributions = per_feature.iloc[0]
+    final = base_value + contributions.sum()
+    # Everyone is scored on a full year, so exposure is not a reason. Whatever
+    # it leaves over ends up in "everything else".
+    contributions = contributions.drop("total_exposure")
+    log_odds = float(np.log(start / (1 - start)))
+    order = contributions.abs().sort_values(ascending=False).index
+
+    def probability(value: float) -> float:
+        return float(1 / (1 + np.exp(-value)))
+
+    steps = []
+    for feature in order[:n]:
+        log_odds += contributions[feature]
+        steps.append({"feature": feature, "value": row.get(feature), "probability_after": probability(log_odds)})
+    steps.append({"feature": None, "value": None, "probability_after": probability(final)})
+    return steps
+
+
 def plot_importance(shap_df: pd.DataFrame, path: Path) -> pd.Series:
     # Mean |SHAP| = on average, how far this feature moves a prediction,
     # regardless of direction. That's global importance.

@@ -1,5 +1,5 @@
--- One row recording which CSV this build read, so downstream exports
--- (dashboards/powerbi/export_for_powerbi.py) can label synthetic data.
+-- One row recording which CSV this build read, so real and
+-- synthetic results are never mixed up.
 
 {% set csv_path = env_var('MOTOR_CSV_PATH', '../tests/fixtures/policies_sample.csv') %}
 

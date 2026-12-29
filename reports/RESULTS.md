@@ -6,6 +6,7 @@ What the pipeline found, and why each number matters. Regenerate everything with
 python -m src.clean
 python -m src.train
 python -m src.explain
+python -m src.percentiles
 ```
 
 Raw numbers live in [metrics.json](metrics.json); plots in [figures/](figures/).
@@ -87,3 +88,36 @@ SHAP values are summed back from one-hot columns to the original features. A per
 - **Bonus score:** weak, because about 96% of policies have score G and `prev_year_claim` already carries claim history.
 
 **For the API:** `top_reasons()` leaves out `total_exposure`. The API fixes exposure at a full year, so it would top every explanation without saying anything about the policy.
+
+---
+
+## 4. What the data check found
+
+The numbers in the code comments point to this table. The full analysis is in [the notebook](../notebooks/01_eda.ipynb).
+
+| # | Finding | Evidence | What I did about it |
+|---|---------|----------|---------------------|
+| 1 | **`vehicle_age` is mislabeled.** It holds *years licensed* (driver_age − age when licensed), even though the data dictionary says "vehicle age". | Matches `driver_age − age_driving_licence` within ±1 year in 99.9% of rows; correlates 0.86 with driver age but only 0.06 with vehicle value; 15% of rows would be vehicles 40+ years old, with the same brand mix as the rest of the portfolio; all 392 drivers licensed this year have a `vehicle_age` of exactly 0. | Renamed to `years_licensed` in the cleaning step. The data has no true vehicle age, which is a limitation. |
+| 2 | **`age_driving_licence` looks like the age when licensed, not the year** (the data dictionary says "year"). | Values are 0–80 with a median of 20, not years like 2004. | Renamed to `licence_age`. Values under 16 (57 rows) are data errors, so they are set to missing. |
+| 3 | **20 columns are outcome information** (`*_claims`, `*_incurred`). | They are the claims themselves. | Drop them all from features. `total_claims` is used only to build the target. |
+| 4 | **`policy_status` (Active/Cancelled) is recorded "at time of analysis".** | That is *after* the policy year. Cancelled policies have lower exposure. | Drop it: it's target leakage (information from the future). |
+| 5 | **Exposure strongly drives the claim rate.** | Claim rate is 3.3% at ≤0.25 yr exposure vs 19.3% at a full year. 42% of rows cover less than a full year. | Use `total_exposure` as a feature (not a filter). The API fixes it at 1.0, meaning "probability of a claim over a full year". Drop the 49 rows with 0 exposure. |
+| 6 | **Premiums are earned, pro-rated by exposure.** | `total_premium` correlates 0.60 with exposure. | Exclude premiums from model features. Use them for a benchmark instead: *does our model rank risk better than the insurer's own price?* |
+| 7 | **Prior-year claims are highly predictive.** | Claim rate is 25.2% after a claim year, 17.4% after a clean year, and 10.7% with no history. | Engineer a lagged feature, `prev_year_claim` ∈ {yes, no, no_history}, built only from the *previous* row of the same insured. |
+| 8 | Missing values are small. | `fuel_type` 1,287; `vehicle_value` 513; 2 each in two age columns. Missing `fuel_type` has a 21% claim rate vs 14% overall. | Categorical: add an explicit `"missing"` category (the missingness carries signal). Numeric: median impute inside the pipeline. |
+| 9 | 8,543 policies have claims but €0 incurred. | Claims closed without payment. | Keep them as positives (a claim was *reported*). Document it. |
+| 10 | Claim rate rises by year (13.0% → 14.0% → 15.1%). | | This is drift, and it's another reason to test on a later year (below). |
+
+## 5. Key decisions
+
+- **Test on a later year.** The model trains on 2022 and 2023 and is tested on 2024, because an insurer predicts next year from past years. A random split would hide how risk changes over time.
+- **Keep the same customer together.** In cross-validation, one customer's rows are never split between training and validation.
+- **No resampling.** 14% of policies have a claim, which is only a moderate imbalance. Resampling would distort the probabilities the demo shows.
+- **Compare with simple options first.** The model is measured against the average rate, the insurer's own premium and logistic regression.
+
+## 6. What I would do next
+
+- Get more data on young drivers. Only 216 training policies belong to drivers under 23, and the model's scores are unstable at those ages.
+- Model how many claims to expect and how much they cost, not only whether one happens.
+- Use a customer's full history instead of only last year.
+- Review whether the model is fair across age groups.

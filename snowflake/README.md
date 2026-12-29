@@ -32,6 +32,7 @@ One fact table in the middle, with four dimensions around it.
 | [04_checks.sql](04_checks.sql) | Checks row counts, duplicates and table links |
 | [05_powerbi_access.sql](05_powerbi_access.sql) | Gives Power BI read-only access |
 | [06_my_queries.sql](06_my_queries.sql) | Leave rate by year, driver age, and policy type with payment frequency |
+| [07_risk_and_pricing.sql](07_risk_and_pricing.sql) | Who leaves after a claim, repeat claims, and claim cost vs premium by policy type |
 
 ## Data source
 
