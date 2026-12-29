@@ -159,6 +159,7 @@ app = FastAPI(
 
 
 app.mount("/screenshots", StaticFiles(directory=SCREENSHOT_DIR), name="screenshots")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/health")

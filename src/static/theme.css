@@ -1,0 +1,24 @@
+/* Fonts and colors shared by Angie's project pages. theme.js sets data-theme and draws the switch. */
+:root {
+  --head:"IBM Plex Serif", Georgia, serif; --body:Montserrat, system-ui, sans-serif;
+  --bg:#fff; --panel:#f4f7fb; --text:#131c2b; --muted:#556074; --line:#d5dce7; --track:#e3e9f1;
+  --accent:#1c56a0; --on:#fff; --soft:#e2ecf9; --blue:#2a78d6; --blue-quiet:#abc4e4; --old:#aebccf;
+  --red:#d03b3b; --red-text:#b02a2a; --on-red:#fff; color-scheme:light;
+}
+:root[data-theme="wampire"] {
+  --bg:#46303f; --panel:#573d4f; --text:#fdf1f1; --muted:#dfc4cd; --line:#775a6d; --track:#6a4d60;
+  --accent:#ffa3b5; --on:#3a1427; --soft:#6e4358; --blue:#ff8aa1; --blue-quiet:#b3808f; --old:#a98a9b;
+  --red:#ffc46b; --red-text:#ffd08a; --on-red:#3a1427; color-scheme:dark;   /* gold, since pink is the accent here */
+}
+:root[data-theme="dark"] {
+  --bg:#10151d; --panel:#1a2029; --text:#e8edf5; --muted:#a2adbf; --line:#313b4b; --track:#293342;
+  --accent:#8dbbf2; --on:#10151d; --soft:#1e3350; --blue:#3987e5; --blue-quiet:#3d5675; --old:#55657b;
+  --red:#e66767; --red-text:#f39a9a; --on-red:#10151d; color-scheme:dark;
+}
+body { font-family:var(--body); background:var(--bg); color:var(--text); }
+h1, h2 { font-family:var(--head); font-weight:600; }
+.modes { display:flex; flex:none; padding:3px; border:1px solid var(--line); border-radius:99px; background:var(--panel); }
+.modes button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:44px; min-height:38px; padding:0 12px; border:0; border-radius:99px; background:none; color:var(--text); font:500 .85rem var(--body); cursor:pointer; }
+.modes button[aria-pressed="true"] { background:var(--accent); color:var(--on); }
+.modes svg { width:18px; height:18px; fill:currentColor; }
+@media (max-width:860px) { .modes button { padding:0; } .modes span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }

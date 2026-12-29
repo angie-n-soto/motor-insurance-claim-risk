@@ -5,24 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who will file a claim? | Angie Soto</title>
 <meta name="description" content="A claim risk model you can try, built on 354K motor insurance policy-years by Angie Soto.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@600&family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/theme.css">
+<script src="/static/theme.js"></script>
 <style>
-  :root {
-    --bg: #fff; --panel: #f4f7fb; --text: #131c2b; --muted: #556074; --line: #d5dce7; --track: #e3e9f1;
-    --accent: #1c56a0; --soft: #e2ecf9; --blue: #2a78d6; --blue-quiet: #abc4e4; --red: #d03b3b; --red-text: #b02a2a; --car: #c3cedd;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #10151d; --panel: #1a2029; --text: #e8edf5; --muted: #a2adbf; --line: #313b4b; --track: #293342;
-      --accent: #8dbbf2; --soft: #1e3350; --blue: #3987e5; --blue-quiet: #3d5675; --red: #e66767; --red-text: #f39a9a; --car: #455468;
-      color-scheme: dark;
-    }
-  }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-  body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  body { margin: 0; font-size: 16px; line-height: 1.6; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
+  h1, h2 { line-height: 1.15; margin: 0; text-wrap: balance; }
   h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); }
   h2 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); }
   h3 { font-size: 1.05rem; line-height: 1.35; margin: 0; }
@@ -57,10 +49,10 @@
   .seg { display: flex; flex-wrap: wrap; gap: 8px; }
   .seg button { font-size: .92rem; min-height: 42px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); text-align: left; }
   .seg button:hover { border-color: var(--accent); }
-  .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
 
   .cars { display: grid; grid-template-columns: repeat(20, 1fr); gap: 7px 5px; margin: 18px 0 14px; }
-  .cars svg { width: 100%; display: block; fill: var(--car); transition: fill .2s; }
+  .cars svg { width: 100%; display: block; fill: var(--old); transition: fill .2s; }
   .cars svg.hit { fill: var(--red); }
   .prob { font-size: 3.4rem; font-weight: 700; line-height: 1; margin-right: 12px; }
   .headline { display: flex; align-items: center; flex-wrap: wrap; }
@@ -114,7 +106,7 @@
   @media (max-width: 560px) {
     .wrap { padding: 0 16px; } section { padding: 40px 0; } .panel { padding: 16px; }
     .steps { grid-template-columns: 1fr; } .steps > div:not(:last-child)::after { content: ""; }
-    .bar, .fall .bar { grid-template-columns: 118px 1fr 48px; gap: 8px; } .cars { gap: 6px 3px; }
+    .bar, .fall .bar { grid-template-columns: 124px 1fr 48px; gap: 10px; font-size: .86rem; } form { grid-template-columns: 1fr; } .cars { gap: 6px 3px; }
     .deciles { gap: 3px; font-size: .72rem; } .deciles div { font-size: .7rem; } details .grid { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
@@ -125,7 +117,7 @@
 
 <nav aria-label="Page"><div class="wrap"><b>Angie Soto</b>
   <a class="opt" href="#how">How it works</a><a class="opt" href="#test">Does it work?</a><a class="opt" href="#found">What I found</a>
-  <a href="https://github.com/angie-n-soto">GitHub</a><a href="https://www.linkedin.com/in/angie-n-soto">LinkedIn</a></div></nav>
+  <div class="modes" id="modes" role="group" aria-label="Color mode"></div></div></nav>
 
 <main class="wrap">
   <section id="try">
@@ -141,7 +133,7 @@
           <div><dt>Data</dt><dd>354,140 policy-years, 2022 to 2024</dd></div>
           <div><dt>Model</dt><dd>XGBoost, 500 small trees</dd></div>
           <div><dt>Tested on</dt><dd>168,085 policies it had never seen</dd></div>
-          <div><dt>Built with</dt><dd>Python, Snowflake, Power BI</dd></div>
+          <div><dt>Built with</dt><dd>Python, Snowflake, Power&nbsp;BI</dd></div>
         </dl>
         <a class="code-link" href="https://github.com/angie-n-soto/motor-insurance-claim-risk"><code aria-hidden="true">&lt;/&gt;</code>
           <span><b>View the code on GitHub</b><small>motor-insurance-claim-risk</small></span><span aria-hidden="true">→</span></a>
@@ -235,7 +227,7 @@
   </section>
 </main>
 
-<footer class="wrap muted"><p>Built by Angie Soto · <a href="https://github.com/angie-n-soto/motor-insurance-claim-risk">Code and method</a> · <a href="/docs">API</a></p>
+<footer class="wrap muted"><p>Built by Angie Soto · <a href="https://github.com/angie-n-soto/motor-insurance-claim-risk">Code and method</a> · <a href="/docs">API</a> · <a href="https://github.com/angie-n-soto">GitHub</a> · <a href="https://www.linkedin.com/in/angie-n-soto">LinkedIn</a></p>
   <p>A portfolio project, not a pricing tool. Data: <a href="https://data.mendeley.com/datasets/sw4jmdb2sm/1">Dataset of motor insurance portfolio</a>, Mendeley Data (CC BY 4.0).</p></footer>
 
 <script>
@@ -332,8 +324,8 @@ $("seg").addEventListener("click", e => { const b = e.target.closest("button"); 
 /* ---------- How it works: a few small trees ---------- */
 $("trees").innerHTML = [35, 100, 165].map((x, t) => {
   const on = [[0, 1], [1, 0], [1, 1]][t], y = [16, 58, 100], a = x + (on[0] ? 15 : -15), b = a + (on[1] ? 8 : -8);
-  const edge = (x1, y1, x2, y2, lit) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lit ? "var(--accent)" : "var(--car)"}" stroke-width="${lit ? 2.5 : 1.5}"/>`;
-  const dot = (cx, cy, lit) => `<circle cx="${cx}" cy="${cy}" r="5.500" fill="${lit ? "var(--accent)" : "var(--car)"}"/>`;
+  const edge = (x1, y1, x2, y2, lit) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lit ? "var(--accent)" : "var(--old)"}" stroke-width="${lit ? 2.5 : 1.5}"/>`;
+  const dot = (cx, cy, lit) => `<circle cx="${cx}" cy="${cy}" r="5.500" fill="${lit ? "var(--accent)" : "var(--old)"}"/>`;
   let lines = "", dots = dot(x, y[0], true);
   for (const m of [x - 15, x + 15]) { lines += edge(x, y[0], m, y[1], m === a); dots += dot(m, y[1], m === a);
     for (const l of [m - 8, m + 8]) { lines += edge(m, y[1], l, y[2], m === a && l === b); dots += dot(l, y[2], m === a && l === b); } }
