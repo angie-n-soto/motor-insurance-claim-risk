@@ -1,24 +1,29 @@
 /* Fonts and colors shared by Angie's project pages. theme.js sets data-theme and draws the switch. */
 :root {
-  --head:"IBM Plex Serif", Georgia, serif; --body:Montserrat, system-ui, sans-serif;
-  --bg:#fff; --panel:#f4f7fb; --text:#131c2b; --muted:#556074; --line:#d5dce7; --track:#e3e9f1;
-  --accent:#1c56a0; --on:#fff; --soft:#e2ecf9; --blue:#2a78d6; --blue-quiet:#abc4e4; --old:#aebccf;
-  --red:#d03b3b; --red-text:#b02a2a; --on-red:#fff; color-scheme:light;
+  --head:"IBM Plex Serif", Georgia, serif; --body:Montserrat, system-ui, sans-serif; --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --bg:#fff; --panel:#f7f4f5; --text:#221a1e; --muted:#675a60; --line:#e0d7db; --track:#ece5e8;
+  --accent:#8a2a4f; --on:#fff; --soft:#dceef0; --blue:#2a7f89; --blue-quiet:#a9cfd3; --old:#bfb2b8; --pick:#8a2a4f; --pick-bg:#f9e9ef;
+  --red:#d03b3b; --red-text:#b02a2a; --shadow:rgb(34 26 30 / .16); --on-red:#fff; --pop:#8a2a4f; --lead:#675a60; --plum:#b8487e; --olive:#747c36; color-scheme:light;
 }
-:root[data-theme="wampire"] {
-  --bg:#46303f; --panel:#573d4f; --text:#fdf1f1; --muted:#dfc4cd; --line:#775a6d; --track:#6a4d60;
-  --accent:#ffa3b5; --on:#3a1427; --soft:#6e4358; --blue:#ff8aa1; --blue-quiet:#b3808f; --old:#a98a9b;
-  --red:#ffc46b; --red-text:#ffd08a; --on-red:#3a1427; color-scheme:dark;   /* gold, since pink is the accent here */
+:root[data-theme="wampire"] {   /* Plum Noir palette: plum noir page, dusty violet lines, aged silver buttons, blood plum chat, chartreuse picks */
+  --bg:#2a1240; --panel:#3a1b53; --text:#f5f3f8; --muted:#c6c2d2; --line:#66497c; --track:#4b2067; --accent:#d3d1de; --on:#21103a; --soft:#5c1f35;
+  --blue:#62bcc6; --old:#9a7fae; --pick:#c9ec3c; --pick-bg:#4c5810;
+  --pop:#d3ec6a; --lead:#d3ec6a; --plum:#c6a5e2; --olive:#c9ec3c; --red:#c9ec3c; --red-text:#d3ec6a; --on-red:#262e05; --blue-quiet:#4b868d; --shadow:rgb(0 0 0 / .45); color-scheme:dark;
 }
-:root[data-theme="dark"] {
-  --bg:#10151d; --panel:#1a2029; --text:#e8edf5; --muted:#a2adbf; --line:#313b4b; --track:#293342;
-  --accent:#8dbbf2; --on:#10151d; --soft:#1e3350; --blue:#3987e5; --blue-quiet:#3d5675; --old:#55657b;
-  --red:#e66767; --red-text:#f39a9a; --on-red:#10151d; color-scheme:dark;
+:root[data-theme="dark"] {   /* warm charcoal, marigold picks and labels, teal data */
+  --bg:#171514; --panel:#23201e; --text:#f3efea; --muted:#b9b0a7; --line:#423c37; --track:#35302c;
+  --accent:#f0b64c; --on:#21180a; --soft:#1f4448; --blue:#5cb3bc; --blue-quiet:#3f6d72; --old:#756b62; --pick:#f0b64c; --pick-bg:#3f3014;
+  --red:#e66767; --red-text:#f39a9a; --shadow:rgb(0 0 0 / .6); --on-red:#171514; --pop:#f0b64c; --lead:#b9b0a7; --plum:#e58bb4; --olive:#b9c46e; color-scheme:dark;
 }
 body { font-family:var(--body); background:var(--bg); color:var(--text); }
-h1, h2 { font-family:var(--head); font-weight:600; }
-.modes { display:flex; flex:none; padding:3px; border:1px solid var(--line); border-radius:99px; background:var(--panel); }
-.modes button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:44px; min-height:38px; padding:0 12px; border:0; border-radius:99px; background:none; color:var(--text); font:500 .85rem var(--body); cursor:pointer; }
+h1, h2, h3, legend, .lead { font-family:var(--head); font-weight:600; }
+.lead { font-weight:400; color:var(--lead); }
+/* Simple and square: thin lines, no rounded corners, small technical labels */
+*, *::before, *::after { border-radius:0 !important; }
+.tag, dt { font:500 .78rem/1.5 var(--mono); letter-spacing:.04em; text-transform:uppercase; color:var(--pop); }
+code { font:.86em var(--mono); background:var(--panel); padding:2px 6px; overflow-wrap:anywhere; }
+.modes { display:flex; flex:none; padding:3px; border:1px solid var(--line); background:var(--panel); }
+.modes button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:44px; min-height:38px; padding:0 12px; border:0; background:none; color:var(--text); font:500 .85rem var(--body); cursor:pointer; }
 .modes button[aria-pressed="true"] { background:var(--accent); color:var(--on); }
 .modes svg { width:18px; height:18px; fill:currentColor; }
 @media (max-width:860px) { .modes button { padding:0; } .modes span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
