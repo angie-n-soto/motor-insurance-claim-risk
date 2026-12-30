@@ -12,16 +12,20 @@ from typing import Literal
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from src.explain import load_model, top_reasons
+from src.explain import load_model, probability_steps, top_reasons
+from src.percentiles import load_percentiles, riskier_than
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+SCREENSHOT_DIR = Path(__file__).resolve().parents[1] / "dashboards" / "screenshots"
 
 # Loaded once at startup, not per request: unpickling the model is slow.
 BUNDLE = load_model()
 PIPELINE = BUNDLE["pipeline"]
 AVERAGE_RATE = BUNDLE["full_year_claim_rate"]
+PERCENTILES = load_percentiles()
 KNOWN_BRANDS = set(
     PIPELINE.named_steps["prep"].named_transformers_["cat"].categories_[
         BUNDLE["features"].index("vehicle_brand")
@@ -42,7 +46,7 @@ FEATURE_LABELS = {
     "driver_age": "Driver age",
     "years_licensed": "Years licensed",
     "licence_age": "Age when licensed",
-    "vehicle_value": "Vehicle value (€)",
+    "vehicle_value": "Vehicle value",
     "seats": "Seats",
     "power_to_weight_ratio": "Weight-to-power ratio",
 }
@@ -91,7 +95,7 @@ class Policy(BaseModel):
 
     def to_features(self) -> dict:
         row = self.model_dump()
-        # Derived exactly as in the data (see EDA finding 1), so the user
+        # Derived exactly as in the data (finding 1 in reports/RESULTS.md), so the user
         # can't enter an inconsistent age / licence / experience combination.
         row["years_licensed"] = self.driver_age - self.licence_age
         row["fuel_type"] = self.fuel_type or "missing"
@@ -110,12 +114,40 @@ class Reason(BaseModel):
     shap_log_odds: float
 
 
+class Step(BaseModel):
+    feature: str
+    value: str | None
+    probability_after: float
+
+
 class Prediction(BaseModel):
     claim_probability: float
     average_probability: float
     relative_risk: float
     risk_level: Literal["low", "average", "high"]
+    riskier_than_pct: int = Field(description="Percent of 2024 customers with a lower score")
     top_reasons: list[Reason]
+    steps: list[Step] = Field(description="How each detail moves the score from average_probability to claim_probability")
+
+
+class Scenario(BaseModel):
+    code: str
+    label: str
+    claim_probability: float
+
+
+class Comparison(BaseModel):
+    vary: str
+    current: str
+    scenarios: list[Scenario]
+
+
+def readable(feature: str, value) -> str:
+    if feature == "vehicle_value":
+        return "not recorded" if value is None else f"€{value:,.0f}"
+    if feature == "vehicle_brand":
+        return "other" if value == "OTHER" else str(value).title() if len(str(value)) > 3 else str(value)
+    return VALUE_LABELS.get(feature, {}).get(value, f"{value:g}" if isinstance(value, float) else str(value))
 
 
 app = FastAPI(
@@ -124,6 +156,10 @@ app = FastAPI(
     "with the top reasons behind each score. XGBoost trained on 2022–23, tested on 2024.",
     version="1.0.0",
 )
+
+
+app.mount("/screenshots", StaticFiles(directory=SCREENSHOT_DIR), name="screenshots")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/health")
@@ -138,6 +174,7 @@ def predict(policy: Policy) -> Prediction:
     try:
         probability = float(PIPELINE.predict_proba(pd.DataFrame([row])[BUNDLE["features"]])[0, 1])
         reasons = top_reasons(row)
+        steps = probability_steps(row, start=AVERAGE_RATE)
     except Exception as exc:  # never leak a stack trace to the client
         raise HTTPException(status_code=500, detail="Prediction failed") from exc
 
@@ -148,14 +185,46 @@ def predict(policy: Policy) -> Prediction:
         average_probability=round(AVERAGE_RATE, 4),
         relative_risk=round(relative, 2),
         risk_level=level,
+        riskier_than_pct=riskier_than(probability, PERCENTILES),
         top_reasons=[
             Reason(
                 feature=FEATURE_LABELS[r["feature"]],
-                value=VALUE_LABELS.get(r["feature"], {}).get(r["value"], str(r["value"])),
+                value=readable(r["feature"], r["value"]),
                 effect=r["effect"],
                 shap_log_odds=r["shap_log_odds"],
             )
             for r in reasons
+        ],
+        steps=[
+            Step(
+                feature=FEATURE_LABELS[s["feature"]] if s["feature"] else "Everything else",
+                value=readable(s["feature"], s["value"]) if s["feature"] else None,
+                probability_after=round(s["probability_after"], 4),
+            )
+            for s in steps
+        ],
+    )
+
+
+@app.post("/compare", response_model=Comparison)
+def compare(
+    policy: Policy,
+    vary: Literal["policy_type", "payment_frequency", "prev_year_claim"] = "policy_type",
+) -> Comparison:
+    """Score the same customer once for each value of one field, keeping the rest fixed."""
+    row = policy.to_features()
+    codes = list(VALUE_LABELS[vary])
+    table = pd.DataFrame([{**row, vary: code} for code in codes])[BUNDLE["features"]]
+    try:
+        probabilities = PIPELINE.predict_proba(table)[:, 1]
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Prediction failed") from exc
+    return Comparison(
+        vary=vary,
+        current=row[vary],
+        scenarios=[
+            Scenario(code=code, label=VALUE_LABELS[vary][code], claim_probability=round(float(p), 4))
+            for code, p in zip(codes, probabilities)
         ],
     )
 

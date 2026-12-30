@@ -2,35 +2,57 @@
 
 [![CI](https://github.com/angie-n-soto/motor-insurance-claim-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/angie-n-soto/motor-insurance-claim-risk/actions/workflows/ci.yml)
 
-Predicts the probability that a motor insurance policy has at least one claim in a year, with per-prediction explanations (SHAP), served through a FastAPI app in Docker.
+Which car insurance customers leave, which ones file claims, and are they profitable? I answered these questions with 354K policy-years from a Spanish insurer, using Snowflake, Power BI and a machine learning model.
 
-**🔗 Live demo: https://motor-insurance-claim-risk.onrender.com** (API docs at [/docs](https://motor-insurance-claim-risk.onrender.com/docs)). Free hosting: the first load after 15 idle minutes takes about a minute to wake up.
+**[Try the live demo](https://motor-insurance-claim-risk.onrender.com)** (free hosting, so the first load can take about a minute) · **[See the Snowflake and Power BI work](snowflake/README.md)**
 
-Full results: [reports/RESULTS.md](reports/RESULTS.md) · Plan and decisions: [PROJECT_PLAN.md](PROJECT_PLAN.md) · SQL analyses (DuckDB): [sql/README.md](sql/README.md) · dbt star schema: [dbt/README.md](dbt/README.md) · Power BI prep: [dashboards/powerbi/](dashboards/powerbi/README.md)
+![Power BI scorecard](dashboards/screenshots/retention_scorecard.PNG)
 
-**📊 Power BI scorecard on Snowflake:** [Who is leaving, and are they profitable?](snowflake/README.md)
+## What I found
 
-**Headline (test year 2024, unseen):** the riskiest 10% of policies claimed 33.9% of the time vs 2.4% for the safest 10%. PR-AUC 0.281 vs 0.264 for ranking by the insurer's own premium; well calibrated (15.1% predicted vs 15.1% actual).
+- **Quarterly payers leave about 3x as often as annual payers** (25.1% vs 7.8%).
+- **The customers most likely to stay also cost the most.** Comprehensive policies with no excess have the lowest leave rate (5.0%), but 93.9% of their premium goes to claims.
+- **Past claims point to future claims.** Customers with a claim in both 2022 and 2023 claimed again in 2024 twice as often as those with none (33.6% vs 16.2%).
 
-**SQL findings ([sql/README.md](sql/README.md)):** quarterly payers leave at 3× the rate of annual payers (25.1% vs 7.8%); customers with two claim years in a row claim again 2.1× as often (33.6% vs 16.2%); comprehensive no-excess cover pays out 95% of its premium in claims vs 70% for the portfolio.
+These numbers show who leaves and who claims, not why.
 
-## Data
-Mendeley Data: *Dataset of motor insurance portfolio*, https://data.mendeley.com/datasets/sw4jmdb2sm/1 (CC BY 4.0).
-Not committed to the repo. Download it and save it as `data/raw/motor_portfolio.csv`.
+## The claim risk model
 
-## Setup
+The model estimates the chance that a customer files a claim in the next year. I trained it on 2022 and 2023 and tested it on 2024, which it had never seen.
+
+- The riskiest 10% of policies claimed **33.9%** of the time. The safest 10% claimed **2.4%**.
+- It predicted a 15.1% claim rate for 2024, and the actual rate was 15.1%.
+- It ranked risk slightly better than the insurer's own premium (PR-AUC 0.281 vs 0.264).
+
+![Live demo](dashboards/screenshots/demo.png)
+
+The method, limits and key decisions are in [the results page](reports/RESULTS.md).
+
+## What's in this repo
+
+| Folder | What it holds |
+|---|---|
+| [snowflake/](snowflake/README.md) | Star schema, checks and business questions in SQL, plus the Power BI scorecard |
+| [dbt/](dbt/README.md) | The star schema as dbt models with automated tests, run locally on DuckDB |
+| [notebooks/](notebooks/01_eda.ipynb) | First look at the data |
+| [src/](src) | Data cleaning, model training, and the demo app and API |
+| [reports/](reports/RESULTS.md) | Model results, charts and decisions |
+| [tests/](tests) | Tests that run on every change |
+
+**Tools:** Snowflake · SQL · Power BI · DAX · dbt · Python · XGBoost · SHAP · FastAPI · Docker
+
+## Run it yourself
+
 ```bash
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+.venv\Scripts\activate              # Mac or Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+uvicorn src.api:app                 # runs the demo at http://127.0.0.1:8000
+pytest                              # runs the tests on made-up data
 ```
 
-## Tests
-```bash
-pip install -r requirements-dev.txt
-ruff check .
-pytest
-```
-The tests never touch the real data. They use a synthetic, fixed-seed file with the raw column layout
-([tests/fixtures/policies_sample.csv](tests/fixtures/policies_sample.csv), regenerate with
-`python tests/fixtures/make_fixture.py`) and the committed model. CI runs lint and tests on every push and pull request.
+To retrain the model, download the dataset below, save it as `data/raw/motor_portfolio.csv`, then run `python -m src.clean`, `python -m src.train` and `python -m src.percentiles`.
+
+## Data
+
+[Dataset of motor insurance portfolio](https://data.mendeley.com/datasets/sw4jmdb2sm/1), Mendeley Data (CC BY 4.0). The data isn't stored in this repo.

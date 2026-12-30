@@ -7,7 +7,7 @@ Reads  data/raw/motor_portfolio.csv
 Writes data/processed/train.parquet (2022-2023) and test.parquet (2024)
 
 Every decision here is backed by a finding in notebooks/01_eda.ipynb;
-the numbers in comments refer to the findings table in PROJECT_PLAN.md.
+the numbers in comments refer to the findings table in reports/RESULTS.md.
 """
 
 from pathlib import Path

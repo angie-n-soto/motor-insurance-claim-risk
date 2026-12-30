@@ -77,6 +77,35 @@ def test_invalid_input_is_rejected(bad):
     assert client.post("/predict", json=bad).status_code == 422
 
 
+def test_steps_end_at_the_prediction():
+    body = client.post("/predict", json=SAMPLE_POLICY).json()
+    assert body["steps"][-1]["feature"] == "Everything else"
+    assert body["steps"][-1]["probability_after"] == pytest.approx(body["claim_probability"], abs=1e-3)
+
+
+def test_percentile_goes_up_with_risk():
+    safe = client.post("/predict", json={"policy_type": "TP", "driver_age": 55}).json()
+    risky = client.post("/predict", json=SAMPLE_POLICY).json()
+    assert 0 <= safe["riskier_than_pct"] < risky["riskier_than_pct"] <= 100
+
+
+@pytest.mark.parametrize(
+    "vary, n", [("policy_type", 5), ("payment_frequency", 3), ("prev_year_claim", 3)]
+)
+def test_compare_changes_one_field_only(vary, n):
+    body = client.post(f"/compare?vary={vary}", json=SAMPLE_POLICY).json()
+    assert len(body["scenarios"]) == n
+    assert body["current"] == SAMPLE_POLICY[vary]
+    # The scenario matching the customer's own value must equal the normal prediction.
+    current = next(s for s in body["scenarios"] if s["code"] == body["current"])
+    predicted = client.post("/predict", json=SAMPLE_POLICY).json()["claim_probability"]
+    assert current["claim_probability"] == pytest.approx(predicted, abs=1e-4)
+
+
+def test_compare_rejects_other_fields():
+    assert client.post("/compare?vary=seats", json={}).status_code == 422
+
+
 def test_form_page():
     response = client.get("/")
     assert response.status_code == 200
