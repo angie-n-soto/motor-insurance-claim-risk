@@ -1,5 +1,6 @@
-# Same Python as local training, so the pickled model loads identically.
-FROM python:3.14-slim
+# Same Python as CI, which loads the committed model in its tests. The model was
+# trained on 3.14; retrain on 3.12 next time so training matches serving too.
+FROM python:3.12-slim
 
 # Hugging Face Spaces runs containers as a non-root user with uid 1000.
 # Running as non-root is also good practice anywhere.
@@ -23,4 +24,6 @@ COPY --chown=user models/claim_model.joblib models/claim_model.joblib
 # fall back to 7860, the Hugging Face Spaces default. The shell form of CMD
 # is needed so ${PORT} gets expanded.
 EXPOSE 7860
-CMD uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-7860}
+# `exec` so uvicorn replaces the shell and runs as PID 1, receiving SIGTERM
+# directly. Otherwise the shell gets it and the host has to kill the app.
+CMD exec uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-7860}

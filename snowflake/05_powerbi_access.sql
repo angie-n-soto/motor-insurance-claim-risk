@@ -1,6 +1,9 @@
 -- 05 POWER BI ACCESS: a read-only role, plus a short-lived token to sign in with.
 -- Power BI can't answer Snowflake's MFA prompt, so it signs in with a token instead.
 
+-- ACCOUNTADMIN keeps this solo trial account simple. Snowflake also ships with
+-- narrower roles: in a team, SYSADMIN would own the warehouse and tables,
+-- USERADMIN would create roles, and SECURITYADMIN would run the grants.
 USE ROLE ACCOUNTADMIN;
 
 -- This role can read the finished tables and nothing else.
@@ -8,8 +11,15 @@ CREATE ROLE IF NOT EXISTS POWERBI_READER;
 GRANT USAGE ON WAREHOUSE CLAIMS_WH            TO ROLE POWERBI_READER;
 GRANT USAGE ON DATABASE CLAIM_RISK            TO ROLE POWERBI_READER;
 GRANT USAGE ON SCHEMA CLAIM_RISK.MART         TO ROLE POWERBI_READER;
-GRANT SELECT ON ALL TABLES IN SCHEMA CLAIM_RISK.MART TO ROLE POWERBI_READER;
+GRANT SELECT ON ALL TABLES    IN SCHEMA CLAIM_RISK.MART TO ROLE POWERBI_READER;
+-- "ALL TABLES" covers only tables that exist right now. 03_star_schema.sql uses
+-- CREATE OR REPLACE TABLE, which makes a new table and drops its old grants, so
+-- without FUTURE TABLES, re-running 03 would lock Power BI out.
+GRANT SELECT ON FUTURE TABLES IN SCHEMA CLAIM_RISK.MART TO ROLE POWERBI_READER;
 
+-- NOTE: in production, create a dedicated service user for Power BI and attach
+-- the token to it, so the BI connection isn't tied to a person's account.
+-- Kept as CURRENT_USER() here because this is a single-user trial.
 SET my_user = CURRENT_USER();
 GRANT ROLE POWERBI_READER TO USER IDENTIFIER($my_user);  -- if this fails: TO USER "your_username"
 

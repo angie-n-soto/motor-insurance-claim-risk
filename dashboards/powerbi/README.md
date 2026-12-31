@@ -1,7 +1,10 @@
-# Power BI dashboard (prep)
+# Power BI on the dbt star schema (build kit)
 
-Everything needed to build a three-page Power BI report on the dbt star schema. The report itself
-is built by hand in Power BI Desktop (Windows), so it isn't in the repo yet.
+Looking for the finished dashboard? The one-page scorecard, *Who is leaving, and are they
+profitable?*, runs on Snowflake: see [snowflake/README.md](../../snowflake/README.md).
+
+This folder is a separate, not-yet-built plan: everything needed to build a three-page report by
+hand in Power BI Desktop (Windows) on the dbt star schema.
 
 | File | What |
 |---|---|
