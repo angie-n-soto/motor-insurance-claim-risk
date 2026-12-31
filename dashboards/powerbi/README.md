@@ -1,7 +1,10 @@
-# Power BI dashboard (prep)
+# Power BI scorecard
 
-Everything needed to build a three-page Power BI report on the dbt star schema. The report itself
-is built by hand in Power BI Desktop (Windows), so it isn't in the repo yet.
+A three-page Power BI report, built by hand in Power BI Desktop (Windows) on the dbt star schema.
+The `.pbix` isn't committed (it embeds data and connection settings), but the finished report is
+shown below, and everything needed to rebuild it from the data is in this folder.
+
+![Power BI retention scorecard](../screenshots/retention_scorecard.PNG)
 
 | File | What |
 |---|---|

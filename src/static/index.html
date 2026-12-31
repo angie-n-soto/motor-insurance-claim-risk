@@ -124,11 +124,19 @@ document.getElementById("f").addEventListener("submit", async e => {
     body[k] = v === "" ? null : NUMERIC.includes(k) ? Number(v) : v;
   }
   btn.disabled = true;
+  out.innerHTML = `<p class="muted">Scoring… the model sleeps when idle, so the first request can take up to a minute to wake it up.</p>`;
   try {
     const res = await fetch("/predict", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-    const data = await res.json();
-    if (!res.ok) {
-      const msg = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join("; ") : data.detail;
+    // The free host returns a non-JSON gateway page (502/503/504) while it
+    // cold-starts, so parse defensively instead of assuming the body is JSON.
+    let data = null;
+    try { data = await res.json(); } catch { /* not JSON, e.g. a cold-start gateway page */ }
+    if (!res.ok || !data) {
+      const msg = data && Array.isArray(data.detail) ? data.detail.map(d => d.msg).join("; ")
+                : data && data.detail ? data.detail
+                : (res.status === 502 || res.status === 503 || res.status === 504)
+                  ? "The model is still waking up. Give it a few seconds and press Estimate risk again."
+                  : `Something went wrong (HTTP ${res.status}). Please try again.`;
       out.innerHTML = `<p class="err">${esc(msg)}</p>`;
       return;
     }

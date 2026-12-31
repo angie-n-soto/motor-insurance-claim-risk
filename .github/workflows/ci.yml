@@ -1,5 +1,14 @@
 name: CI
 
+# Least privilege: the default GITHUB_TOKEN only needs to read the repo.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels an in-progress run instead of piling up.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
   pull_request:

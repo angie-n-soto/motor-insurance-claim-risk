@@ -2,7 +2,7 @@
 
 **Goal:** A deployed, explainable model that estimates the probability that a motor policy has at least one claim in a year. Served with FastAPI, containerized with Docker, with a live demo link.
 
-**Dataset:** Mendeley "Dataset of motor insurance portfolio" (https://data.mendeley.com/datasets/sw4jmdb2sm/1). Spanish motor portfolio, 2022–2024, 354,140 policy-years × 47 columns, 185,678 unique insureds. Check the license on the Mendeley page and cite it in the README.
+**Dataset:** Mendeley "Dataset of motor insurance portfolio" (https://data.mendeley.com/datasets/sw4jmdb2sm/1). Spanish motor portfolio, 2022–2024, 354,140 policy-years × 47 columns, 185,678 unique insureds. Licensed CC BY 4.0 (cited in the README).
 
 ---
 
@@ -12,7 +12,7 @@ These findings come from a first profile of the data. Each one feeds into a desi
 
 | # | Finding | Evidence | What we do about it |
 |---|---------|----------|---------------------|
-| 1 | **`vehicle_age` may be mislabeled** (*to verify*). The data suggests it holds *years licensed* (driver_age − age when licensed), even though the data dictionary says "vehicle age". | Matches `driver_age − age_driving_licence` within ±1 year in 99.9% of rows; correlates 0.86 with driver age but only 0.06 with vehicle value; 15% of rows would be vehicles 40+ years old, with the same brand mix as the rest of the portfolio; all 392 drivers licensed this year have a `vehicle_age` of exactly 0. An alternative explanation (collectible or imported vehicles) is tested in EDA. | Raw data stays unchanged. If EDA confirms it, rename the column to `years_licensed` in the cleaning step and list "no true vehicle-age feature" as a limitation. |
+| 1 | **`vehicle_age` is mislabeled** (confirmed in EDA). It holds *years licensed* (driver_age − age when licensed), not vehicle age, despite the data dictionary. | Matches `driver_age − age_driving_licence` within ±1 year in 99.9% of rows (exact in 91%); correlates 0.86 with driver age but only 0.06 with vehicle value; 15% of rows would be vehicles 40+ years old, with the same brand mix as the rest of the portfolio; all 392 drivers licensed this year have a `vehicle_age` of exactly 0. The collectible/imported-vehicle explanation was ruled out. | Raw data stays unchanged. Renamed the column to `years_licensed` in `src/clean.py` and listed "no true vehicle-age feature" as a limitation. |
 | 2 | **`age_driving_licence` looks like the age when licensed, not the year** (the data dictionary says "year"). | Values are 0–80 with a median of 20, not years like 2004. | Verify in EDA. If confirmed, rename it to `licence_age`. Treat values < 16 (57 rows) as data errors → set to missing. |
 | 3 | **20 columns are outcome information** (`*_claims`, `*_incurred`). | They are the claims themselves. | Drop them all from features. `total_claims` is used only to build the target. |
 | 4 | **`policy_status` (Active/Cancelled) is recorded "at time of analysis".** | That is *after* the policy year. Cancelled policies have lower exposure. | Drop it: it's target leakage (information from the future). |
@@ -60,7 +60,7 @@ Roughly 1–2 weeks, working phase by phase. Durations are estimates.
 | 4. Evaluation | ✅ done (Oct 7); threshold/error analysis cut | On 2024 data: PR-AUC, lift, calibration, threshold. Premium benchmark. Error analysis. | Why accuracy misleads; business framing of thresholds |
 | 5. Explainability | ✅ done (Oct 7); waterfalls cut | SHAP: global summary + 3 waterfall plots. Sanity-check against insurance intuition. Save model artifact. | Explainability; spotting a model that learned something wrong |
 | 6. Deployment | ✅ done (Oct 7) on Render free tier; HF Docker Spaces now need PRO | FastAPI (`/predict`, `/health`, and a simple HTML form at `/`). Dockerfile. Deploy to Hugging Face Spaces. | API design, Pydantic validation, containers |
-| 7. Documentation | 1 day | README, model card, limitations, screenshots | Communicating ML work |
+| 7. Documentation | ✅ done | README, limitations, results log, screenshots | Communicating ML work |
 
 Results so far are logged in [reports/RESULTS.md](reports/RESULTS.md).
 
@@ -70,9 +70,9 @@ Results so far are logged in [reports/RESULTS.md](reports/RESULTS.md).
 
 ## Deployment plan
 
-- **Local environment:** Python 3.14 in `.venv`, with versions pinned in `requirements.txt` (all ML libraries have 3.14 wheels, verified). The Docker image will use `python:3.14-slim` so the deployed app matches local training exactly.
-- **Docker:** Hugging Face Spaces builds the Dockerfile in the cloud, so a local Docker install is useful for testing but not required.
-- **Host:** Hugging Face Spaces (Docker SDK, free) gives a public, shareable link. Render's free tier is the backup (it sleeps after 15 minutes and cold-starts slowly).
+- **Python:** 3.12, pinned in `requirements.txt` and matched by CI and the Docker image, so the environment that trains and pickles the model is the same one that serves it. (The first training run used 3.14; re-export `models/claim_model.joblib` from 3.12 to fully close that gap.)
+- **Docker:** the host builds the Dockerfile in the cloud, so a local Docker install is useful for testing but not required.
+- **Host:** Render (Docker, free tier) serves the live demo; it sleeps after 15 minutes and cold-starts slowly. Hugging Face Spaces was the original plan, but its Docker SDK now needs PRO.
 - **Demo UX:** A one-page form where someone enters a driver age, policy type, etc. and gets back a *risk score, how it compares with the average, and the top 3 reasons*. `/docs` stays available for technical reviewers.
 
 ---
