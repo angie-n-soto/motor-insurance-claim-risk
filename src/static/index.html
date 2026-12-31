@@ -124,7 +124,11 @@ document.getElementById("f").addEventListener("submit", async e => {
     body[k] = v === "" ? null : NUMERIC.includes(k) ? Number(v) : v;
   }
   btn.disabled = true;
-  out.innerHTML = `<p class="muted">Scoring… the model sleeps when idle, so the first request can take up to a minute to wake it up.</p>`;
+  out.innerHTML = `<p class="muted">Scoring…</p>`;
+  // A normal answer takes well under a second, so only mention the wake-up if it's slow.
+  const slow = setTimeout(() => {
+    out.innerHTML = `<p class="muted">Still working. The free server sleeps when idle and can take about a minute to wake up.</p>`;
+  }, 3000);
   try {
     const res = await fetch("/predict", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
     // The free host returns a non-JSON gateway page (502/503/504) while it
@@ -154,6 +158,7 @@ document.getElementById("f").addEventListener("submit", async e => {
   } catch (err) {
     out.innerHTML = `<p class="err">Could not reach the model. Please try again.</p>`;
   } finally {
+    clearTimeout(slow);
     btn.disabled = false;
   }
 });

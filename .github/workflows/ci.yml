@@ -4,13 +4,16 @@ name: CI
 permissions:
   contents: read
 
-# A newer push to the same branch cancels an in-progress run instead of piling up.
+# A newer push to the same branch cancels the run it replaces.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Pushes to main, plus every pull request. Without the branch filter, a push to
+# a PR branch ran every job twice.
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:

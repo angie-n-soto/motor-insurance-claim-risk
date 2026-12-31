@@ -1,6 +1,5 @@
-# Pinned to Python 3.12 to match CI (.github/workflows/ci.yml) and the versions
-# in requirements-api.txt. Re-export models/claim_model.joblib from a 3.12 run
-# so the Python that pickles the model matches the one that serves it.
+# Same Python as CI, which loads the committed model in its tests. The model was
+# trained on 3.14; retrain on 3.12 next time so training matches serving too.
 FROM python:3.12-slim
 
 # Hugging Face Spaces runs containers as a non-root user with uid 1000.
@@ -26,5 +25,5 @@ COPY --chown=user models/claim_model.joblib models/claim_model.joblib
 # is needed so ${PORT} gets expanded.
 EXPOSE 7860
 # `exec` so uvicorn replaces the shell and runs as PID 1, receiving SIGTERM
-# directly for a clean, fast shutdown instead of a 10s SIGKILL wait.
+# directly. Otherwise the shell gets it and the host has to kill the app.
 CMD exec uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-7860}

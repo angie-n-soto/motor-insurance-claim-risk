@@ -1,10 +1,9 @@
 -- 05 POWER BI ACCESS: a read-only role, plus a short-lived token to sign in with.
 -- Power BI can't answer Snowflake's MFA prompt, so it signs in with a token instead.
 
--- NOTE: ACCOUNTADMIN is used here only because this is a solo trial account
--- where it's the one role that exists. In a team/production setup, run the
--- grants from a dedicated admin role (e.g. SECURITYADMIN), not day-to-day
--- ACCOUNTADMIN.
+-- ACCOUNTADMIN keeps this solo trial account simple. Snowflake also ships with
+-- narrower roles: in a team, SYSADMIN would own the warehouse and tables,
+-- USERADMIN would create roles, and SECURITYADMIN would run the grants.
 USE ROLE ACCOUNTADMIN;
 
 -- This role can read the finished tables and nothing else.
@@ -13,8 +12,9 @@ GRANT USAGE ON WAREHOUSE CLAIMS_WH            TO ROLE POWERBI_READER;
 GRANT USAGE ON DATABASE CLAIM_RISK            TO ROLE POWERBI_READER;
 GRANT USAGE ON SCHEMA CLAIM_RISK.MART         TO ROLE POWERBI_READER;
 GRANT SELECT ON ALL TABLES    IN SCHEMA CLAIM_RISK.MART TO ROLE POWERBI_READER;
--- FUTURE TABLES so a mart table created later is readable too; without this,
--- adding a table silently breaks the Power BI refresh (no SELECT on it).
+-- "ALL TABLES" covers only tables that exist right now. 03_star_schema.sql uses
+-- CREATE OR REPLACE TABLE, which makes a new table and drops its old grants, so
+-- without FUTURE TABLES, re-running 03 would lock Power BI out.
 GRANT SELECT ON FUTURE TABLES IN SCHEMA CLAIM_RISK.MART TO ROLE POWERBI_READER;
 
 -- NOTE: in production, create a dedicated service user for Power BI and attach

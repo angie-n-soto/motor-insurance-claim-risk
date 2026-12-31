@@ -1,10 +1,10 @@
-# Power BI scorecard
+# Power BI on the dbt star schema (build kit)
 
-A three-page Power BI report, built by hand in Power BI Desktop (Windows) on the dbt star schema.
-The `.pbix` isn't committed (it embeds data and connection settings), but the finished report is
-shown below, and everything needed to rebuild it from the data is in this folder.
+Looking for the finished dashboard? The one-page scorecard, *Who is leaving, and are they
+profitable?*, runs on Snowflake: see [snowflake/README.md](../../snowflake/README.md).
 
-![Power BI retention scorecard](../screenshots/retention_scorecard.PNG)
+This folder is a separate, not-yet-built plan: everything needed to build a three-page report by
+hand in Power BI Desktop (Windows) on the dbt star schema.
 
 | File | What |
 |---|---|

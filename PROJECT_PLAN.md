@@ -70,7 +70,7 @@ Results so far are logged in [reports/RESULTS.md](reports/RESULTS.md).
 
 ## Deployment plan
 
-- **Python:** 3.12, pinned in `requirements.txt` and matched by CI and the Docker image, so the environment that trains and pickles the model is the same one that serves it. (The first training run used 3.14; re-export `models/claim_model.joblib` from 3.12 to fully close that gap.)
+- **Python:** CI and the Docker image both use 3.12; library versions are pinned in `requirements.txt`. The committed model was trained on 3.14. It loads and predicts on 3.12 without warnings, and the next retrain should run on 3.12 so all three match.
 - **Docker:** the host builds the Dockerfile in the cloud, so a local Docker install is useful for testing but not required.
 - **Host:** Render (Docker, free tier) serves the live demo; it sleeps after 15 minutes and cold-starts slowly. Hugging Face Spaces was the original plan, but its Docker SDK now needs PRO.
 - **Demo UX:** A one-page form where someone enters a driver age, policy type, etc. and gets back a *risk score, how it compares with the average, and the top 3 reasons*. `/docs` stays available for technical reviewers.
